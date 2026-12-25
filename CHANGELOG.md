@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.25.0](https://github.com/benjamn/recast/compare/v0.24.7...v0.25.0) (2026-12-25)
+
+
+### ⚠ BREAKING CHANGES
+
+* ship ES2022 instead of ES5 ([#1528](https://github.com/benjamn/recast/issues/1528))
+* `Options.inputSourceMap` no longer accepts a string in TypeScript. Pass the parsed source map object, e.g. `JSON.parse(map)`.
+
+### Features
+
+* ship ES2022 instead of ES5 ([#1528](https://github.com/benjamn/recast/issues/1528)) ([51f4914](https://github.com/benjamn/recast/commit/51f49145c9b71fa9f88aae5035aed9a0e3178ada))
+
+
+### Bug Fixes
+
+* accept a source map object for `inputSourceMap` ([#1532](https://github.com/benjamn/recast/issues/1532)) ([0e6d584](https://github.com/benjamn/recast/commit/0e6d58419587a03ee0364be63a8de22b5ee14a9c))
+* **comments:** attach comments before parentheses to the node inside them ([#1534](https://github.com/benjamn/recast/issues/1534)) ([71d4b6d](https://github.com/benjamn/recast/commit/71d4b6d742d74ed320355e709a6000c5b8a894c2))
+* keep tabs at the start of lines in template literals ([#1526](https://github.com/benjamn/recast/issues/1526)) ([94fdc3b](https://github.com/benjamn/recast/commit/94fdc3bd9103634e4b245f606efbeb48ca19d0cc))
+* **printer:** keep the dots in dotted namespace names ([#1536](https://github.com/benjamn/recast/issues/1536)) ([34dd597](https://github.com/benjamn/recast/commit/34dd5974ec51223adb5cf762589ee869bbdd8f33))
+
 ## [0.24.7](https://github.com/benjamn/recast/compare/v0.24.6...v0.24.7) (2026-12-25)
 
 

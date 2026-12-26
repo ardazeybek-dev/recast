@@ -527,7 +527,19 @@ function genericPrintNoParens(
 
       if (n.delegate) parts.push("*");
 
-      if (n.argument) parts.push(" ", path.call(print, "argument"));
+      if (n.argument) {
+        const argLines = path.call(print, "argument");
+        // A line break directly after yield would end the expression.
+        if (!n.delegate && hasLineBreakBeforeCode(argLines)) {
+          parts.push(
+            " ",
+            concat(["(\n", argLines]).indentTail(options.tabWidth),
+            "\n)",
+          );
+        } else {
+          parts.push(" ", argLines);
+        }
+      }
 
       return concat(parts);
 
@@ -3642,6 +3654,16 @@ function endsWithSemicolon(node: any): boolean {
     default:
       return false;
   }
+}
+
+// Whether the comments at the start of the code contain a line break or are
+// followed by one.
+function hasLineBreakBeforeCode(lines: Lines) {
+  if (lines.length === 1 || !lines.startsWithComment()) {
+    return false;
+  }
+  const comments = /^(?:\s|\/\/.*|\/\*[^]*?\*\/)*/.exec(lines.toString());
+  return !!comments && comments[0].includes("\n");
 }
 
 function lastNonSpaceCharacter(lines: Lines): string | void {

@@ -1,7 +1,11 @@
 import invariant from "tiny-invariant";
 import * as types from "ast-types";
 import { isInLoopHead, printComments } from "./comments";
-import FastPath, { FastPathInstance } from "./fast-path";
+import FastPath, {
+  FastPathInstance,
+  isArrowFunctionType,
+  isObjectTypeMethod,
+} from "./fast-path";
 import { concat, fromString, fromVerbatimString, Lines } from "./lines";
 import {
   normalize as normalizeOptions,
@@ -896,7 +900,10 @@ function genericPrintNoParens(
             lines = lines.indent(options.tabWidth);
           }
 
-          const multiLine = !isTypeAnnotation && lines.length > 1;
+          const multiLine =
+            options.blankLinesInObjects &&
+            !isTypeAnnotation &&
+            lines.length > 1;
           if (i > 0) {
             const gap =
               options.reuseWhitespace &&
@@ -1773,7 +1780,8 @@ function genericPrintNoParens(
     // transformed away before printing.
     case "TypeAnnotation":
       if (n.typeAnnotation) {
-        if (n.typeAnnotation.type !== "FunctionTypeAnnotation") {
+        // In `declare function f(): void`, the type follows the name directly.
+        if (!namedTypes.DeclareFunction.check(path.getParentNode(1))) {
           parts.push(": ");
         }
         parts.push(path.call(print, "typeAnnotation"));
@@ -1959,25 +1967,14 @@ function genericPrintNoParens(
       // declare function(a: B): void; OR
       // const A: (a: B) => void;
       const parent = path.getParentNode(0);
-      const isArrowFunctionTypeAnnotation = !(
-        namedTypes.ObjectTypeCallProperty.check(parent) ||
-        (namedTypes.ObjectTypeInternalSlot.check(parent) && parent.method) ||
-        namedTypes.DeclareFunction.check(path.getParentNode(2))
-      );
-
-      const needsColon =
-        isArrowFunctionTypeAnnotation &&
-        !namedTypes.FunctionTypeParam.check(parent) &&
-        !namedTypes.TypeAlias.check(parent);
-
-      if (needsColon) {
-        parts.push(": ");
-      }
+      const isArrowFunctionTypeAnnotation = isArrowFunctionType(path);
 
       const params = printFunctionParams(path, options, print);
       const needsParens =
         !isArrowFunctionTypeAnnotation ||
         !util.canOmitFunctionTypeParens(n) ||
+        // Babel parses `?A => B` as `(?A) => B`.
+        parent?.type === "NullableTypeAnnotation" ||
         params.length > 1 ||
         !printDanglingComments(path, print).isEmpty();
 
@@ -2095,10 +2092,12 @@ function genericPrintNoParens(
 
     case "ObjectTypeProperty":
       return concat([
+        n.static ? "static " : "",
+        n.kind === "get" || n.kind === "set" ? n.kind + " " : "",
         printVariance(path, print),
         path.call(print, "key"),
         n.optional ? "?" : "",
-        ": ",
+        isObjectTypeMethod(n) ? "" : ": ",
         path.call(print, "value"),
       ]);
 
@@ -2109,7 +2108,7 @@ function genericPrintNoParens(
         path.call(print, "id"),
         "]]",
         n.optional ? "?" : "",
-        n.value.type !== "FunctionTypeAnnotation" ? ": " : "",
+        isObjectTypeMethod(n) ? "" : ": ",
         path.call(print, "value"),
       ]);
 
@@ -2211,7 +2210,11 @@ function genericPrintNoParens(
       parts.push(path.call(print, "name"));
 
       if (n.bound) {
-        parts.push(path.call(print, "bound"));
+        // flow-parser doesn't wrap the bound in a TypeAnnotation.
+        parts.push(
+          namedTypes.TypeAnnotation.check(n.bound) ? "" : ": ",
+          path.call(print, "bound"),
+        );
       }
 
       if (n["default"]) {

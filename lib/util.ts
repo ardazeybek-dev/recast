@@ -83,19 +83,6 @@ export function getOption(options: any, key: string, defaultValue: unknown) {
   return defaultValue;
 }
 
-export function getUnionOfKeys(...args: object[]) {
-  const result: Record<string, true> = {};
-  const argc = args.length;
-  for (let i = 0; i < argc; ++i) {
-    const keys = Object.keys(args[i]);
-    const keyCount = keys.length;
-    for (let j = 0; j < keyCount; ++j) {
-      result[keys[j]] = true;
-    }
-  }
-  return result;
-}
-
 export function comparePos(pos1: Pos, pos2: Pos) {
   return pos1.line - pos2.line || pos1.column - pos2.column;
 }
@@ -340,6 +327,14 @@ export function fixFaultyLocations(node: any, lines: Lines) {
           loc.end = end;
         }
       }
+    }
+  } else if (node.type === "FunctionTypeParam" && !node.name) {
+    // Babel includes the token after a parameter without a name in its .loc,
+    // such as the arrow in `A => B`.
+    const typeLoc = node.typeAnnotation?.loc;
+    if (loc && typeLoc) {
+      loc.start = copyPos(typeLoc.start);
+      loc.end = copyPos(typeLoc.end);
     }
   }
 }

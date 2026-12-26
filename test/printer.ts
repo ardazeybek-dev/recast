@@ -463,13 +463,21 @@ describe("printer", function () {
     );
   });
 
-  it("adds no blank lines around multiline properties", function () {
+  it("still adds blank lines around multiline properties when pretty-printing", function () {
     const source = ["set({", "  a: 1,", "  b: {", "    x: 2", "  }", "});"];
     const ast = parse(source.join(eol));
+    source.splice(2, 0, "");
     assert.strictEqual(
       recast.prettyPrint(ast, { tabWidth: 2 }).code,
       source.join(eol),
     );
+  });
+
+  it("adds no blank lines around multiline properties when options.blankLinesInObjects is false", function () {
+    const options = { tabWidth: 2, blankLinesInObjects: false };
+    const source = ["set({", "  a: 1,", "  b: {", "    x: 2", "  }", "});"];
+    const ast = parse(source.join(eol));
+    assert.strictEqual(recast.prettyPrint(ast, options).code, source.join(eol));
 
     const [obj] = ast.program.body[0].expression.arguments;
     const value = b.objectExpression([
@@ -480,9 +488,26 @@ describe("printer", function () {
       b.property("init", b.identifier("d"), b.literal(4)),
     );
     source.splice(-2, 2, "  },", "  c: {", "    y: 3", "  },", "  d: 4", "});");
+    assert.strictEqual(recast.print(ast, options).code, source.join(eol));
+  });
+
+  it("keeps existing blank lines when options.blankLinesInObjects is false", function () {
+    const source = [
+      "set({",
+      "  a: 1,",
+      "",
+      "  b: {",
+      "    x: 2",
+      "  },",
+      "  c: 3",
+      "});",
+    ].join(eol);
+    const ast = parse(source);
+    const [obj] = ast.program.body[0].expression.arguments;
+    obj.properties.push(b.property("init", b.identifier("d"), b.literal(4)));
     assert.strictEqual(
-      recast.print(ast, { tabWidth: 2 }).code,
-      source.join(eol),
+      recast.print(ast, { tabWidth: 2, blankLinesInObjects: false }).code,
+      source.replace("c: 3", "c: 3," + eol + "  d: 4"),
     );
   });
 
@@ -3239,6 +3264,7 @@ describe("printer", function () {
       "  a: #{",
       "    b: 1234",
       "  },",
+      "",
       "  c: #{",
       '    d: "dee"',
       "  }",

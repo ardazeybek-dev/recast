@@ -841,6 +841,7 @@ function genericPrintNoParens(
           ? ";"
           : ",";
       const fields = [];
+      let prevMultiLine = false;
 
       if (isTypeAnnotation) {
         fields.push("indexers", "callProperties");
@@ -877,15 +878,20 @@ function genericPrintNoParens(
             lines = lines.indent(options.tabWidth);
           }
 
+          const multiLine =
+            options.blankLinesInObjects &&
+            !isTypeAnnotation &&
+            lines.length > 1;
           if (i > 0) {
             const gap =
               options.reuseWhitespace &&
               n.type === "ObjectExpression" &&
               getOriginalPropertyGap(n.properties[i - 1], n.properties[i]);
-            parts.push(gap || "\n");
+            parts.push(gap || (multiLine || prevMultiLine ? "\n\n" : "\n"));
           }
 
           parts.push(lines);
+          prevMultiLine = multiLine;
 
           if (i < len - 1) {
             parts.push(separator);

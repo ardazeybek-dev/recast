@@ -896,7 +896,10 @@ function genericPrintNoParens(
             lines = lines.indent(options.tabWidth);
           }
 
-          const multiLine = !isTypeAnnotation && lines.length > 1;
+          const multiLine =
+            options.blankLinesInObjects &&
+            !isTypeAnnotation &&
+            lines.length > 1;
           if (i > 0) {
             const gap =
               options.reuseWhitespace &&

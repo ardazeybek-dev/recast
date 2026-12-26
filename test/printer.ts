@@ -463,12 +463,25 @@ describe("printer", function () {
     );
   });
 
-  it("still adds blank lines around multiline properties when pretty-printing", function () {
+  it("adds no blank lines around multiline properties", function () {
     const source = ["set({", "  a: 1,", "  b: {", "    x: 2", "  }", "});"];
     const ast = parse(source.join(eol));
-    source.splice(2, 0, "");
     assert.strictEqual(
       recast.prettyPrint(ast, { tabWidth: 2 }).code,
+      source.join(eol),
+    );
+
+    const [obj] = ast.program.body[0].expression.arguments;
+    const value = b.objectExpression([
+      b.property("init", b.identifier("y"), b.literal(3)),
+    ]);
+    obj.properties.push(
+      b.property("init", b.identifier("c"), value),
+      b.property("init", b.identifier("d"), b.literal(4)),
+    );
+    source.splice(-2, 2, "  },", "  c: {", "    y: 3", "  },", "  d: 4", "});");
+    assert.strictEqual(
+      recast.print(ast, { tabWidth: 2 }).code,
       source.join(eol),
     );
   });
@@ -3226,7 +3239,6 @@ describe("printer", function () {
       "  a: #{",
       "    b: 1234",
       "  },",
-      "",
       "  c: #{",
       '    d: "dee"',
       "  }",

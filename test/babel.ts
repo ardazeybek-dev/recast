@@ -517,5 +517,20 @@ describe("Babel", function () {
       recast.print(doExpression).code,
       "async " + lines.join(eol),
     );
+
+    // Built without extra.parenthesized, so the printer has to add them.
+    const tagged = b.expressionStatement(
+      b.taggedTemplateExpression(
+        b.doExpression([b.expressionStatement(b.identifier("f"))]),
+        b.templateLiteral(
+          [b.templateElement({ cooked: "x", raw: "x" }, true)],
+          [],
+        ),
+      ),
+    );
+    assert.strictEqual(
+      recast.print(tagged).code,
+      ["(do {", "    f;", "})`x`;"].join(eol),
+    );
   });
 });

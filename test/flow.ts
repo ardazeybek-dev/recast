@@ -381,6 +381,21 @@ describe("type syntax", function () {
     );
   });
 
+  [
+    "declare export * from 'a';",
+    "declare export { a } from 'a';",
+    "declare export opaque type A;",
+    "declare export opaque type A: string;",
+    "declare opaque type A;",
+    "declare type A = string;",
+    "type A = string;",
+  ].forEach((source) => {
+    it(`prints ${source}`, () => {
+      const ast = parse(source, flowParserParseOptions);
+      assert.strictEqual(printer.printGenerically(ast).code, source);
+    });
+  });
+
   describe("type arguments in fields used by newer parsers", () => {
     const { typeParameterInstantiation, stringTypeAnnotation } = types.builders;
 

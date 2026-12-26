@@ -1882,8 +1882,14 @@ function genericPrintNoParens(
       return printFlowDeclaration(path, ["var ", path.call(print, "id"), ";"]);
 
     case "DeclareExportDeclaration":
-    case "DeclareExportAllDeclaration":
       return concat(["declare ", printExportDeclaration(path, options, print)]);
+
+    case "DeclareExportAllDeclaration":
+      return concat([
+        "declare export * from ",
+        path.call(print, "source"),
+        ";",
+      ]);
 
     case "EnumDeclaration":
       return concat([
@@ -2119,17 +2125,22 @@ function genericPrintNoParens(
     // Fall through to TypeAlias...
 
     case "TypeAlias":
-      return concat([
+      parts.push(
         "type ",
         path.call(print, "id"),
         path.call(print, "typeParameters"),
         " = ",
         path.call(print, "right"),
         ";",
-      ]);
+      );
+
+      return concat(parts);
 
     case "DeclareOpaqueType":
-      parts.push("declare ");
+      // In `declare export opaque type`, the parent prints "declare".
+      if (path.getParentNode()?.type !== "DeclareExportDeclaration") {
+        parts.push("declare ");
+      }
     // Fall through to OpaqueType...
 
     case "OpaqueType":

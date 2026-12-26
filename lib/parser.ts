@@ -14,7 +14,7 @@ export function parse(source: string, options?: Partial<Options>) {
 
   const lines = fromString(source, options);
 
-  const sourceWithoutTabs = lines.toString({
+  const sourceWithoutTabs = lines.toParserInput({
     tabWidth: options.tabWidth,
     reuseWhitespace: false,
     useTabs: false,
@@ -138,17 +138,19 @@ const stringTypes = [
   "StringLiteralTypeAnnotation",
 ];
 
-function hasLineContinuation(node: any) {
+// Whether a string literal spans several lines, which takes a line continuation
+// or, since ES2019, an unescaped U+2028 or U+2029.
+function isMultilineString(node: any) {
   if (!stringTypes.includes(node.type)) {
     return false;
   }
   const raw = node.extra?.raw ?? node.raw;
-  return typeof raw === "string" && /\\[\r\n]/.test(raw);
+  return typeof raw === "string" && /\\[\r\n]|[\u2028\u2029]/.test(raw);
 }
 
 // A line break with the spaces after it, an escape sequence, or other text.
 const templateTextExp =
-  /(\\?\r?\n)( *)|\\(?:u\{([\da-fA-F]*)\}|u.{4}|x..|[^])|[^\\\r\n]+/g;
+  /(\\?(?:\r?\n|[\u2028\u2029]))( *)|\\(?:u\{([\da-fA-F]*)\}|u.{4}|x..|[^])|[^\\\r\n\u2028\u2029]+/g;
 
 // The parser saw a source without tabs (see sourceWithoutTabs), but whitespace
 // at the start of a line in a template literal is part of its value, so put
@@ -292,11 +294,11 @@ TCp.copy = function (node) {
     // all the tokens that make up this node.
     this.findTokenRange(loc);
 
-    // The text after a newline in a template literal, or after a line
-    // continuation in a string literal, is part of the string's value, so
+    // The text after a newline in a template literal, or on the later lines
+    // of a string literal, is part of the string's value, so
     // reusing this source must never reindent those lines.
     if (
-      (type === "TemplateElement" || hasLineContinuation(node)) &&
+      (type === "TemplateElement" || isMultilineString(node)) &&
       loc.end.line > loc.start.line
     ) {
       this.lines.lockIndentation(loc.start.line + 1, loc.end.line);

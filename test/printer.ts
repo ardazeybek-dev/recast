@@ -2217,6 +2217,44 @@ describe("printer", function () {
       });
     });
 
+    it("keeps U+2028 and U+2029 in string and template literals", function () {
+      // Esprima does not accept them in string literals.
+      ["acorn", "babel", "flow", "typescript"].forEach((name) => {
+        const parser = require(`../parsers/${name}`);
+        const directive = '"a\u2028  b";';
+        const call = (args: string) =>
+          `f("a\u2028  b\u2029c", \`a\u2028  b\u2029c\`${args});`;
+        const source = `${directive}\n${call(", 1")}`;
+
+        const ast = parse(source, { parser });
+        assert.strictEqual(printer.print(ast).code, source, name);
+
+        const { body, directives } = ast.program;
+        const statement = body[body.length - 1];
+        statement.expression.arguments.pop();
+        const edited = `${directive}\n${call("")}`;
+        assert.strictEqual(printer.print(ast).code, edited, name);
+
+        ast.program.body = [
+          b.ifStatement(b.identifier("c"), b.blockStatement([statement])),
+        ];
+        const wrapped = `if (c) {\n  ${call("")}\n}`;
+        assert.strictEqual(
+          printer.print(ast).code,
+          directives ? `${directive}\n${wrapped}` : wrapped,
+          name,
+        );
+      });
+    });
+
+    it("keeps U+2028 in directives that are printed again", function () {
+      const parser = require("../parsers/babel");
+      const source = 'function f() {\n  "a\u2028  b";\n}';
+      const ast = parse(source, { parser });
+      const printed = new Printer({ tabWidth: 2 }).printGenerically(ast).code;
+      assert.strictEqual(printed, source);
+    });
+
     it("prefers the source of the root node", function () {
       const moved = parse("c(\r\n  1,\r\n  2\r\n);").program.body[0];
 

@@ -1123,10 +1123,7 @@ function genericPrintNoParens(
       return path.call(print, "value");
 
     case "DirectiveLiteral": // Babel 6
-      return fromString(
-        getPossibleRaw(n) || nodeStr(n.value, options),
-        options,
-      );
+      return fromVerbatimString(getPossibleRaw(n) || nodeStr(n.value, options));
 
     case "InterpreterDirective":
       return fromString(`#!${n.value}\n`, options);
